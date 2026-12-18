@@ -28,7 +28,7 @@ jobs:
         '
     - name: Auto-approve dependabot PRs
       if: success()
-      uses: actions/github-script@v8
+      uses: actions/github-script@v9
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
         script: "const { data: pullRequest } = await github.rest.pulls.get({\n  owner: context.repo.owner,\n  repo: context.repo.repo,\n  pull_number: context.issue.number\n});\n\n// Only auto-merge patch and minor updates\nconst title = pullRequest.title.toLowerCase();\nif (title.includes('patch') || title.includes('minor')) {\n  await github.rest.pulls.createReview({\n    owner: context.repo.owner,\n    repo: context.repo.repo,\n    pull_number: context.issue.number,\n    event: 'APPROVE'\n  });\n  \n  await github.rest.pulls.merge({\n    owner: context.repo.owner,\n    repo: context.repo.repo,\n    pull_number: context.issue.number,\n    merge_method: 'squash'\n  });\n}\n"
