@@ -1,91 +1,50 @@
 name: Docs
-
-on:
-  push:
-    branches: [master]
-  workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: docs-pages
   cancel-in-progress: false
-
 jobs:
   filter:
     runs-on: ubuntu-latest
     outputs:
       should_deploy: ${{ steps.compute.outputs.should_deploy }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Decide if docs should deploy
-        id: compute
-        shell: bash
-        run: |
-          set -euo pipefail
-          PREV="${{ github.event.before }}"
-          CUR="${{ github.sha }}"
-          # Determine diff/log range (handle initial pushes)
-          if [ -z "$PREV" ] || [ "$PREV" = "0000000000000000000000000000000000000000" ]; then
-            RANGE="$CUR~1..$CUR"
-          else
-            RANGE="$PREV..$CUR"
-          fi
-
-          echo "Using range: $RANGE"
-
-          DOCS_CHANGED=false
-          if git diff --name-only $RANGE | grep -E '^website/' >/dev/null 2>&1; then
-            DOCS_CHANGED=true
-          fi
-
-          HAS_FIX_FEAT=false
-          if git log --format=%s $RANGE | grep -Ei '^(feat|fix)(\(|!:|:)' >/dev/null 2>&1; then
-            HAS_FIX_FEAT=true
-          fi
-
-          SHOULD_DEPLOY=false
-          if [ "$DOCS_CHANGED" = true ] || [ "$HAS_FIX_FEAT" = true ]; then
-            SHOULD_DEPLOY=true
-          fi
-
-          echo "docs_changed=$DOCS_CHANGED"
-          echo "feat_or_fix=$HAS_FIX_FEAT"
-          echo "should_deploy=$SHOULD_DEPLOY"
-
-          echo "should_deploy=$SHOULD_DEPLOY" >> "$GITHUB_OUTPUT"
-
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+    - name: Decide if docs should deploy
+      id: compute
+      shell: bash
+      run: "set -euo pipefail\nPREV=\"${{ github.event.before }}\"\nCUR=\"${{ github.sha }}\"\n# Determine diff/log range (handle initial pushes)\nif [ -z \"$PREV\" ] || [ \"$PREV\" = \"0000000000000000000000000000000000000000\" ]; then\n  RANGE=\"$CUR~1..$CUR\"\nelse\n  RANGE=\"$PREV..$CUR\"\nfi\n\necho \"Using range: $RANGE\"\n\nDOCS_CHANGED=false\nif git diff --name-only $RANGE | grep -E '^website/' >/dev/null 2>&1; then\n  DOCS_CHANGED=true\nfi\n\nHAS_FIX_FEAT=false\nif git log --format=%s $RANGE | grep -Ei '^(feat|fix)(\\(|!:|:)' >/dev/null 2>&1; then\n  HAS_FIX_FEAT=true\nfi\n\nSHOULD_DEPLOY=false\nif [ \"$DOCS_CHANGED\" = true ] || [ \"$HAS_FIX_FEAT\" = true ]; then\n  SHOULD_DEPLOY=true\nfi\n\necho \"docs_changed=$DOCS_CHANGED\"\necho \"feat_or_fix=$HAS_FIX_FEAT\"\necho \"should_deploy=$SHOULD_DEPLOY\"\n\necho \"should_deploy=$SHOULD_DEPLOY\" >> \"$GITHUB_OUTPUT\"\n"
   build:
     needs: filter
     if: needs.filter.outputs.should_deploy == 'true'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - name: Use Node
-        uses: actions/setup-node@v5
-        with:
-          node-version: 20
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.15.1
-      - name: Install dependencies
-        run: cd website && pnpm install --frozen-lockfile
-      - name: Build docs
-        run: cd website && pnpm run build
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: website/build
+    - name: Checkout
+      uses: actions/checkout@v5
+      with:
+        fetch-depth: 0
+    - name: Use Node
+      uses: actions/setup-node@v5
+      with:
+        node-version: 20
+    - name: Install pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10.15.1
+    - name: Install dependencies
+      run: cd website && pnpm install --frozen-lockfile
+    - name: Build docs
+      run: cd website && pnpm run build
+    - name: Upload artifact
+      uses: actions/upload-pages-artifact@v4
+      with:
+        path: website/build
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -93,6 +52,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+    - name: Deploy to GitHub Pages
+      id: deployment
+      uses: actions/deploy-pages@v4
+'on':
+  workflow_dispatch: null
